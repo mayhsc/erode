@@ -1,0 +1,83 @@
+use std::{iter::Peekable, str::CharIndices};
+
+use crate::token::{Literal, Token, TokenType};
+
+#[derive(Debug)]
+pub struct Scanner<'a> {
+    source: &'a str,
+    chars: Peekable<CharIndices<'a>>,
+    tokens: Vec<Token>,
+    start: usize,
+    current: usize,
+    line: usize,
+}
+
+impl<'a> Scanner<'a> {
+    fn new(source: &'a str) -> Self {
+        Self {
+            source,
+            chars: source.char_indices().peekable(),
+            tokens: vec![],
+            start: 0,
+            current: 0,
+            line: 1,
+        }
+    }
+
+    pub fn scan_tokens(&mut self) {
+        while !self.complete() {
+            self.start = self.current;
+            self.scan();
+        }
+
+        self.tokens
+            .push(Token::new(TokenType::Eof, "", Literal::Nil, self.line));
+    }
+
+    fn scan(&mut self) {
+        let Some(char) = self.advance() else {
+            return;
+        };
+
+        match char {
+            '(' => self.add_token(TokenType::LeftParenthesis),
+            ')' => self.add_token(TokenType::RightParenthesis),
+            '{' => self.add_token(TokenType::LeftBrace),
+            '}' => self.add_token(TokenType::RightBrace),
+            ',' => self.add_token(TokenType::Comma),
+            '.' => self.add_token(TokenType::Dot),
+            '-' => self.add_token(TokenType::Minus),
+            '+' => self.add_token(TokenType::Plus),
+            ';' => self.add_token(TokenType::Semicolon),
+            '*' => self.add_token(TokenType::Star),
+            _ => {}
+        }
+    }
+
+    fn add_token(&mut self, ttype: TokenType) {
+        self.tokens.push(Token::new(
+            ttype,
+            self.current_lexeme(),
+            Literal::Nil,
+            self.line,
+        ));
+    }
+
+    fn advance(&mut self) -> Option<char> {
+        let (idx, ch) = self.chars.next()?;
+        self.current = idx + ch.len_utf8();
+        Some(ch)
+    }
+
+    fn current_lexeme(&self) -> &'a str {
+        &self.source[self.start..self.current]
+    }
+
+    fn peek(&mut self) -> Option<char> {
+        self.chars.peek().map(|&(_, ch)| ch)
+    }
+
+    fn complete(&self) -> bool {
+        self.current >= self.source.len()
+    }
+}

@@ -1,1 +1,2 @@
-mod token;
+mod scanner;
+pub mod token;

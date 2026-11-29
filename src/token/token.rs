@@ -3,7 +3,7 @@ use std::fmt::write;
 
 use crate::token::token_types::{Literal, TokenType};
 
-mod token_types;
+
 
 #[derive(Debug)]
 pub struct Token {
@@ -14,10 +14,10 @@ pub struct Token {
 }
 
 impl Token {
-    fn new(ttype: TokenType, lexeme: String, literal: Literal, line: usize) -> Self {
+    pub fn new(ttype: TokenType, lexeme: &str, literal: Literal, line: usize) -> Self {
         Self {
             ttype,
-            lexeme,
+            lexeme: lexeme.to_owned(),
             literal,
             line,
         }

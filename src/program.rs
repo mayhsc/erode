@@ -3,9 +3,10 @@ use std::{
     io::{self, BufRead, Write},
 };
 
-pub enum ProgramError {
-    NotImplemented,
-}
+use erode::{
+    error::ProgramError::{self, NotImplemented, ScannerError},
+    scanner::Scanner,
+};
 
 #[derive(Debug, Default)]
 pub struct Program {
@@ -53,11 +54,24 @@ impl Program {
     }
 
     fn run(&self, source: &str) {
-        println!("{source}")
+        let scanner = Scanner::new(source);
+        match scanner.scan_tokens() {
+            Ok(tokens) => {
+                for token in tokens {
+                    println!("{token}")
+                }
+            }
+            Err(e) => self.error(e),
+        }
     }
 
-    fn error(&self, line: usize, message: &str) {
-        self.report(line, "", message);
+    fn error(&self, error: ProgramError) {
+        match error {
+            ScannerError { line, message } => {
+                self.report(line, "", &message);
+            }
+            NotImplemented => {}
+        }
     }
 
     fn report(&self, line: usize, location: &str, message: &str) {}

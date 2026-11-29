@@ -1,6 +1,9 @@
 use std::{iter::Peekable, str::CharIndices};
 
-use crate::token::{Literal, Token, TokenType};
+use crate::{
+    error::ProgramError,
+    token::{Literal, Token, TokenType},
+};
 
 #[derive(Debug)]
 pub struct Scanner<'a> {
@@ -13,7 +16,7 @@ pub struct Scanner<'a> {
 }
 
 impl<'a> Scanner<'a> {
-    fn new(source: &'a str) -> Self {
+    pub fn new(source: &'a str) -> Self {
         Self {
             source,
             chars: source.char_indices().peekable(),
@@ -24,7 +27,7 @@ impl<'a> Scanner<'a> {
         }
     }
 
-    pub fn scan_tokens(&mut self) {
+    pub fn scan_tokens(mut self) -> Result<Vec<Token>, ProgramError> {
         while !self.complete() {
             self.start = self.current;
             self.scan();
@@ -32,11 +35,12 @@ impl<'a> Scanner<'a> {
 
         self.tokens
             .push(Token::new(TokenType::Eof, "", Literal::Nil, self.line));
+        Ok(self.tokens)
     }
 
-    fn scan(&mut self) {
+    fn scan(&mut self) -> Result<(), ProgramError> {
         let Some(char) = self.advance() else {
-            return;
+            return Ok(());
         };
 
         match char {
@@ -50,8 +54,15 @@ impl<'a> Scanner<'a> {
             '+' => self.add_token(TokenType::Plus),
             ';' => self.add_token(TokenType::Semicolon),
             '*' => self.add_token(TokenType::Star),
-            _ => {}
-        }
+            _ => {
+                return Err(ProgramError::ScannerError {
+                    line: self.line,
+                    message: String::from("Unexpected character"),
+                });
+            }
+        };
+
+        Ok(())
     }
 
     fn add_token(&mut self, ttype: TokenType) {

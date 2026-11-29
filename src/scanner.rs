@@ -95,7 +95,11 @@ impl<'a> Scanner<'a> {
                 }
             }
             ' ' | '\t' | '\r' => {}
+            '"' => {
+                return self.match_string();
+            }
             '\n' => self.line += 1,
+            _ if char.is_ascii_digit() => self.match_number(),
             _ => {
                 return Err(ProgramError::ScannerError {
                     line: self.line,
@@ -114,6 +118,50 @@ impl<'a> Scanner<'a> {
         }
     }
 
+    fn match_string(&mut self) -> Result<(), ProgramError> {
+        let mut peek = self.peek();
+        while peek != Some('"') {
+            if peek == Some('\n') {
+                self.line += 1;
+                self.advance();
+                peek = self.peek();
+            }
+        }
+
+        if self.complete() {
+            return Err(ProgramError::ScannerError {
+                line: self.line,
+                message: String::from("Unterminated string"),
+            });
+        }
+        self.advance();
+        self.add_token_with_literal(
+            TokenType::String,
+            Literal::String(self.source[self.start + 1..self.current - 1].to_owned()),
+        );
+
+        Ok(())
+    }
+
+    fn match_number(&mut self) {
+        while self.peek().is_some_and(|c| c.is_ascii_digit()) {
+            self.advance();
+        }
+
+        if self.peek() == Some('.') && self.peek_next().is_some_and(|c| c.is_ascii_digit()) {
+            self.advance();
+
+            while self.peek().is_some_and(|c| c.is_ascii_digit()) {
+                self.advance();
+            }
+        }
+
+        self.add_token_with_literal(
+            TokenType::Number,
+            Literal::Number(self.current_lexeme().parse::<f64>().unwrap()),
+        );
+    }
+
     fn add_token(&mut self, ttype: TokenType) {
         self.tokens.push(Token::new(
             ttype,
@@ -121,6 +169,11 @@ impl<'a> Scanner<'a> {
             Literal::Nil,
             self.line,
         ));
+    }
+
+    fn add_token_with_literal(&mut self, ttype: TokenType, literal: Literal) {
+        self.tokens
+            .push(Token::new(ttype, self.current_lexeme(), literal, self.line));
     }
 
     fn advance(&mut self) -> Option<char> {
@@ -136,6 +189,12 @@ impl<'a> Scanner<'a> {
     fn peek(&mut self) -> Option<char> {
         let peek = self.chars.peek().map(|&(_, ch)| ch);
         peek
+    }
+
+    fn peek_next(&self) -> Option<char> {
+        let mut chars = self.chars.clone();
+        chars.next()?;
+        chars.next().map(|(_, c)| c)
     }
 
     fn complete(&self) -> bool {

@@ -30,7 +30,7 @@ impl<'a> Scanner<'a> {
     pub fn scan_tokens(mut self) -> Result<Vec<Token>, ProgramError> {
         while !self.complete() {
             self.start = self.current;
-            self.scan();
+            self.scan()?;
         }
 
         self.tokens
@@ -42,7 +42,6 @@ impl<'a> Scanner<'a> {
         let Some(char) = self.advance() else {
             return Ok(());
         };
-
         match char {
             '(' => self.add_token(TokenType::LeftParenthesis),
             ')' => self.add_token(TokenType::RightParenthesis),
@@ -54,6 +53,49 @@ impl<'a> Scanner<'a> {
             '+' => self.add_token(TokenType::Plus),
             ';' => self.add_token(TokenType::Semicolon),
             '*' => self.add_token(TokenType::Star),
+            '!' => {
+                let token = if self.match_next('=') {
+                    TokenType::BangEqual
+                } else {
+                    TokenType::Bang
+                };
+                self.add_token(token);
+            }
+            '=' => {
+                let token = if self.match_next('=') {
+                    TokenType::EqualEqual
+                } else {
+                    TokenType::Equal
+                };
+                self.add_token(token);
+            }
+            '<' => {
+                let token = if self.match_next('=') {
+                    TokenType::LessEqual
+                } else {
+                    TokenType::Less
+                };
+                self.add_token(token);
+            }
+            '>' => {
+                let token = if self.match_next('=') {
+                    TokenType::GreaterEqual
+                } else {
+                    TokenType::Greater
+                };
+                self.add_token(token);
+            }
+            '/' => {
+                if self.match_next('/') {
+                    while self.peek() != Some('\n') {
+                        self.advance();
+                    }
+                } else {
+                    self.add_token(TokenType::Slash);
+                }
+            }
+            ' ' | '\t' | '\r' => {}
+            '\n' => self.line += 1,
             _ => {
                 return Err(ProgramError::ScannerError {
                     line: self.line,
@@ -63,6 +105,13 @@ impl<'a> Scanner<'a> {
         };
 
         Ok(())
+    }
+
+    fn match_next(&mut self, expected: char) -> bool {
+        self.peek() == Some(expected) && {
+            self.advance();
+            true
+        }
     }
 
     fn add_token(&mut self, ttype: TokenType) {
@@ -85,7 +134,8 @@ impl<'a> Scanner<'a> {
     }
 
     fn peek(&mut self) -> Option<char> {
-        self.chars.peek().map(|&(_, ch)| ch)
+        let peek = self.chars.peek().map(|&(_, ch)| ch);
+        peek
     }
 
     fn complete(&self) -> bool {

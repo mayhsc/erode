@@ -124,9 +124,9 @@ impl<'a> Scanner<'a> {
         while peek != Some('"') {
             if peek == Some('\n') {
                 self.line += 1;
-                self.advance();
-                peek = self.peek();
             }
+            self.advance();
+            peek = self.peek();
         }
 
         if self.complete() {

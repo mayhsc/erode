@@ -2,7 +2,7 @@ use std::{iter::Peekable, str::CharIndices};
 
 use crate::{
     error::ProgramError,
-    token::{Literal, Token, TokenType},
+    token::{Literal, Token, TokenType, token_types::keywords},
 };
 
 #[derive(Debug)]
@@ -100,6 +100,7 @@ impl<'a> Scanner<'a> {
             }
             '\n' => self.line += 1,
             _ if char.is_ascii_digit() => self.match_number(),
+            _ if self.is_alpha(char) => self.match_identifier(),
             _ => {
                 return Err(ProgramError::ScannerError {
                     line: self.line,
@@ -162,6 +163,19 @@ impl<'a> Scanner<'a> {
         );
     }
 
+    fn match_identifier(&mut self) {
+        while self.peek().is_some_and(|c| self.is_alphanumeric(c)) {
+            self.advance();
+        }
+        let lexeme = self.current_lexeme();
+        let ttype = keywords()
+            .get(lexeme)
+            .copied()
+            .unwrap_or(TokenType::Identifier);
+
+        self.add_token(ttype);
+    }
+
     fn add_token(&mut self, ttype: TokenType) {
         self.tokens.push(Token::new(
             ttype,
@@ -199,5 +213,13 @@ impl<'a> Scanner<'a> {
 
     fn complete(&self) -> bool {
         self.current >= self.source.len()
+    }
+
+    fn is_alpha(&self, c: char) -> bool {
+        c.is_alphabetic() || c == '_'
+    }
+
+    fn is_alphanumeric(&self, c: char) -> bool {
+        self.is_alpha(c) || c.is_ascii_digit()
     }
 }

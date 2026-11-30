@@ -90,6 +90,8 @@ impl<'a> Scanner<'a> {
                     while self.peek().is_some_and(|c| c != '\n') {
                         self.advance();
                     }
+                } else if self.match_next('*') {
+                    return self.match_multiline_comment();
                 } else {
                     self.add_token(TokenType::Slash);
                 }
@@ -176,6 +178,43 @@ impl<'a> Scanner<'a> {
         self.add_token(ttype);
     }
 
+    fn match_multiline_comment(&mut self) -> Result<(), ProgramError> {
+        let mut depth = 1;
+
+        while depth > 0 {
+            match (self.peek(), self.peek_next()) {
+                (None, _) => {
+                    return Err(ProgramError::ScannerError {
+                        line: self.line,
+                        message: String::from("Unterminated block comment"),
+                    });
+                }
+
+                (Some('/'), Some('*')) => {
+                    self.advance();
+                    self.advance();
+                    depth += 1;
+                }
+
+                (Some('*'), Some('/')) => {
+                    self.advance();
+                    self.advance();
+                    depth -= 1;
+                }
+
+                (Some('\n'), _) => {
+                    self.line += 1;
+                    self.advance();
+                }
+
+                _ => {
+                    self.advance();
+                }
+            }
+        }
+
+        Ok(())
+    }
     fn add_token(&mut self, ttype: TokenType) {
         self.tokens.push(Token::new(
             ttype,

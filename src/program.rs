@@ -74,5 +74,7 @@ impl Program {
         }
     }
 
-    fn report(&self, line: usize, location: &str, message: &str) {}
+    fn report(&self, line: usize, location: &str, message: &str) {
+        eprintln!("{} on {} {}", message, line, location);
+    }
 }

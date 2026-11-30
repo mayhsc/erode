@@ -87,7 +87,7 @@ impl<'a> Scanner<'a> {
             }
             '/' => {
                 if self.match_next('/') {
-                    while self.peek() != Some('\n') {
+                    while self.peek().is_some_and(|c| c != '\n') {
                         self.advance();
                     }
                 } else {

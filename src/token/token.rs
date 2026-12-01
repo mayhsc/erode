@@ -2,14 +2,12 @@ use core::fmt;
 
 use crate::token::token_types::{Literal, TokenType};
 
-
-
 #[derive(Debug)]
 pub struct Token {
-    ttype: TokenType,
-    lexeme: String,
-    literal: Literal,
-    line: usize,
+    pub ttype: TokenType,
+    pub lexeme: String,
+    pub literal: Literal,
+    pub line: usize,
 }
 
 impl Token {

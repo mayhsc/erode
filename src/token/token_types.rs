@@ -76,7 +76,7 @@ impl fmt::Display for TokenType {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq,)]
 pub enum Literal {
     Number(f64),
     String(String),

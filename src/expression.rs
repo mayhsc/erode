@@ -1,4 +1,4 @@
-use std::fmt::{Display};
+use std::fmt::Display;
 
 use crate::token::{
     Literal::{self},
@@ -50,6 +50,31 @@ impl Expr {
             out.push_str(&self.visit(expr));
         }
         out.push(')');
+        out
+    }
+
+    pub fn to_rpn(&self, expr: &Expr) -> String {
+        match expr {
+            Expr::Binary {
+                left,
+                operator,
+                right,
+            } => self.format_rpn_expression(&operator.lexeme, &[left, right]),
+            Expr::Grouping { expression } => self.to_rpn(expression),
+            Expr::Literal { value } => value.to_string(),
+            Expr::Unary { operator, right } => {
+                self.format_rpn_expression(&operator.lexeme, &[right])
+            }
+        }
+    }
+
+    fn format_rpn_expression(&self, name: &str, exprs: &[&Expr]) -> String {
+        let mut out = format!("");
+        for expr in exprs {
+            out.push_str(&self.to_rpn(expr));
+            out.push(' ');
+        }
+        out.push_str(name);
         out
     }
 }

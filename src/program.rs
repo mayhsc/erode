@@ -4,7 +4,7 @@ use std::{
 };
 
 use erode::{
-    error::ProgramError::{self, NotImplemented, ScannerError},
+    error::ProgramError::{self},
     scanner::Scanner,
 };
 
@@ -67,10 +67,13 @@ impl Program {
 
     fn error(&self, error: ProgramError) {
         match error {
-            ScannerError { line, message } => {
+            ProgramError::ScannerError { line, message } => {
                 self.report(line, "", &message);
             }
-            NotImplemented => {}
+            ProgramError::ParserError { token, message } => {
+                self.report(token.line, "", &message);
+            }
+            ProgramError::NotImplemented => {}
         }
     }
 

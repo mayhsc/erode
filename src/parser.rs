@@ -1,0 +1,187 @@
+use std::{iter::Peekable, vec::IntoIter};
+
+use crate::{
+    error::ProgramError,
+    expression::Expr,
+    token::{Literal, Token, TokenType},
+};
+
+struct Parser {
+    tokens: Peekable<IntoIter<Token>>,
+    prev: Option<Token>,
+}
+
+impl Parser {
+    pub fn new(tokens: Vec<Token>) -> Self {
+        Self {
+            tokens: tokens.into_iter().peekable(),
+            prev: None,
+        }
+    }
+
+    fn expression(&mut self) -> Result<Expr, ProgramError> {
+        return self.equality();
+    }
+
+    fn equality(&mut self) -> Result<Expr, ProgramError> {
+        let mut expr: Expr = self.comparison()?;
+
+        while self.scan(&[TokenType::EqualEqual, TokenType::BangEqual]) {
+            let op = self.previous();
+            let right: Expr = self.comparison()?;
+            expr = Expr::Binary {
+                left: Box::new(expr),
+                operator: op,
+                right: Box::new(right),
+            }
+        }
+
+        Ok(expr)
+    }
+
+    fn comparison(&mut self) -> Result<Expr, ProgramError> {
+        let mut expr = self.term()?;
+
+        while self.scan(&[
+            TokenType::Greater,
+            TokenType::GreaterEqual,
+            TokenType::Less,
+            TokenType::LessEqual,
+        ]) {
+            let op: Token = self.prev.take().unwrap();
+            let right: Expr = self.term()?;
+            expr = Expr::Binary {
+                left: Box::new(expr),
+                operator: op,
+                right: Box::new(right),
+            }
+        }
+
+        Ok(expr)
+    }
+
+    fn term(&mut self) -> Result<Expr, ProgramError> {
+        let mut expr = self.factor()?;
+
+        while self.scan(&[TokenType::Minus, TokenType::Plus]) {
+            let op: Token = self.previous();
+            let right: Expr = self.factor()?;
+            expr = Expr::Binary {
+                left: Box::new(expr),
+                operator: op,
+                right: Box::new(right),
+            }
+        }
+
+        Ok(expr)
+    }
+
+    fn factor(&mut self) -> Result<Expr, ProgramError> {
+        let mut expr = self.unary()?;
+
+        while self.scan(&[TokenType::Star, TokenType::Slash]) {
+            let op: Token = self.previous();
+            let right: Expr = self.unary()?;
+            expr = Expr::Binary {
+                left: Box::new(expr),
+                operator: op,
+                right: Box::new(right),
+            }
+        }
+
+        Ok(expr)
+    }
+
+    fn unary(&mut self) -> Result<Expr, ProgramError> {
+        if self.scan(&[TokenType::Bang, TokenType::Minus]) {
+            let op = self.previous();
+            let right = self.unary()?;
+            return Ok(Expr::Unary {
+                operator: op,
+                right: Box::new(right),
+            });
+        }
+
+        return self.primary();
+    }
+
+    fn primary(&mut self) -> Result<Expr, ProgramError> {
+        if self.scan(&[TokenType::False]) {
+            return Ok(Expr::Literal {
+                value: Literal::Boolean(false),
+            });
+        }
+
+        if self.scan(&[TokenType::True]) {
+            return Ok(Expr::Literal {
+                value: Literal::Boolean(true),
+            });
+        }
+
+        if self.scan(&[TokenType::Nil]) {
+            return Ok(Expr::Literal {
+                value: Literal::Nil,
+            });
+        }
+
+        if self.scan(&[TokenType::Number, TokenType::String]) {
+            let token = self.prev.take().unwrap();
+            return Ok(Expr::Literal {
+                value: token.literal,
+            });
+        }
+
+        if self.scan(&[TokenType::LeftParenthesis]) {
+            let expr = self.expression()?;
+            self.consume(TokenType::RightParenthesis, "Expect ')' after expression.")?;
+
+            return Ok(Expr::Grouping {
+                expression: Box::new(expr),
+            });
+        }
+
+        Err(ProgramError::ParserError {
+            token: self.previous(),
+            message: String::from("Unexpected token encountered"),
+        })
+    }
+
+    fn scan(&mut self, types: &[TokenType]) -> bool {
+        for ttype in types {
+            if self.check(ttype) {
+                self.advance();
+                return true;
+            }
+        }
+
+        false
+    }
+
+    fn consume(&mut self, ttype: TokenType, msg: &str) -> Result<Token, ProgramError> {
+        if self.check(&ttype) {
+            return Ok(self.advance());
+        };
+
+        Err(ProgramError::ParserError {
+            token: self.previous(),
+            message: String::from("Unexpected token encountered"),
+        })
+    }
+
+    fn check(&mut self, ttype: &TokenType) -> bool {
+        self.peek().is_some_and(|t| t.ttype == *ttype)
+    }
+
+    fn peek(&mut self) -> Option<&Token> {
+        self.tokens.peek()
+    }
+
+    fn previous(&mut self) -> Token {
+        self.prev.clone().expect("No previous token")
+    }
+
+    fn advance(&mut self) -> Token {
+        self.prev = self.tokens.next();
+        self.previous()
+    }
+}

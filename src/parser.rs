@@ -24,7 +24,23 @@ impl Parser {
     }
 
     fn expression(&mut self) -> Result<Expr, ProgramError> {
-        return self.equality();
+        return self.comma();
+    }
+
+    fn comma(&mut self) -> Result<Expr, ProgramError> {
+        let mut expr: Expr = self.equality()?;
+
+        while self.scan(&[TokenType::Comma]) {
+            let op = self.previous();
+            let right: Expr = self.equality()?;
+            expr = Expr::Binary {
+                left: Box::new(expr),
+                operator: op,
+                right: Box::new(right),
+            }
+        }
+
+        Ok(expr)
     }
 
     fn equality(&mut self) -> Result<Expr, ProgramError> {

@@ -4,8 +4,7 @@ use std::{
 };
 
 use erode::{
-    error::ProgramError::{self},
-    scanner::Scanner,
+    error::ProgramError::{self}, parser::{Parser}, scanner::Scanner,
 };
 
 #[derive(Debug, Default)]
@@ -57,9 +56,9 @@ impl Program {
         let scanner = Scanner::new(source);
         match scanner.scan_tokens() {
             Ok(tokens) => {
-                for token in tokens {
-                    println!("{token}")
-                }
+                let mut parser = Parser::new(tokens);
+                let expr = parser.parse().unwrap();
+                println!("{}", expr);
             }
             Err(e) => self.error(e),
         }

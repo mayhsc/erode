@@ -6,7 +6,7 @@ use crate::{
     token::{Literal, Token, TokenType},
 };
 
-struct Parser {
+pub struct Parser {
     tokens: Peekable<IntoIter<Token>>,
     prev: Option<Token>,
 }
@@ -17,6 +17,10 @@ impl Parser {
             tokens: tokens.into_iter().peekable(),
             prev: None,
         }
+    }
+
+    pub fn parse(&mut self) -> Result<Expr, ProgramError> {
+        self.expression()
     }
 
     fn expression(&mut self) -> Result<Expr, ProgramError> {
@@ -166,6 +170,30 @@ impl Parser {
             token: self.previous(),
             message: String::from("Unexpected token encountered"),
         })
+    }
+
+    fn synchronize(&mut self) {
+        self.advance();
+        while self.peek().is_some() {
+            if self.previous().ttype == TokenType::Semicolon {
+                return;
+            }
+
+            if matches!(
+                self.peek().unwrap().ttype,
+                TokenType::Class
+                    | TokenType::Fun
+                    | TokenType::Var
+                    | TokenType::For
+                    | TokenType::If
+                    | TokenType::While
+                    | TokenType::Print
+                    | TokenType::Return
+            ) {
+                return;
+            }
+            self.advance();
+        }
     }
 
     fn check(&mut self, ttype: &TokenType) -> bool {

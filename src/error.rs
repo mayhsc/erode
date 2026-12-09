@@ -6,7 +6,7 @@ use crate::token::Token;
 pub enum ProgramError {
     ScannerError { line: usize, message: String },
     ParserError { token: Token, message: String },
-    InvalidTypeError { message: String },
+    InvalidTypeError { token: Token, message: String },
     NotImplemented,
 }
 
@@ -19,8 +19,8 @@ impl fmt::Display for ProgramError {
             ProgramError::ParserError { token, message } => {
                 write!(f, "{} on line {}", message, token.line)
             }
-            ProgramError::InvalidTypeError { message } => {
-                write!(f, "{}", message)
+            ProgramError::InvalidTypeError { token, message } => {
+                write!(f, "{} on line {}", message, token.line)
             }
             ProgramError::NotImplemented => {
                 write!(f, "Not implemented")

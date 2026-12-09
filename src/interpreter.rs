@@ -37,6 +37,7 @@ impl Interpreter {
             TokenType::Minus => match right {
                 Literal::Number(n) => Ok(Literal::Number(-n)),
                 _ => Err(ProgramError::InvalidTypeError {
+                    token: operator.clone(),
                     message: format!("Negation is not supported by {}", right),
                 }),
             },
@@ -55,7 +56,31 @@ impl Interpreter {
         operator: &Token,
         right: &Expr,
     ) -> Result<Literal, ProgramError> {
-        todo!()
+        let left = self.evaluate(left)?;
+        let right = self.evaluate(right)?;
+
+        match (&left, &right, operator.ttype) {
+            (_, _, TokenType::EqualEqual) => Ok(Literal::Boolean(left == right)),
+            (_, _, TokenType::BangEqual) => Ok(Literal::Boolean(left != right)),
+            (Literal::Number(a), Literal::Number(b), TokenType::Plus) => Ok(Literal::Number(a + b)),
+            (Literal::Number(a), Literal::Number(b), TokenType::Minus) => {
+                Ok(Literal::Number(a - b))
+            }
+            (Literal::Number(a), Literal::Number(b), TokenType::Star) => Ok(Literal::Number(a * b)),
+            (Literal::Number(a), Literal::Number(b), TokenType::Slash) => {
+                Ok(Literal::Number(a / b))
+            }
+            (Literal::String(a), Literal::String(b), TokenType::Plus) => {
+                Ok(Literal::String(format!("{}{}", a, b)))
+            }
+            _ => Err(ProgramError::InvalidTypeError {
+                token: operator.clone(),
+                message: format!(
+                    "Incompatible types {} & {} used for operation {}",
+                    left, right, operator
+                ),
+            }),
+        }
     }
 
     fn match_ternary(

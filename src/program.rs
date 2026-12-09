@@ -4,7 +4,8 @@ use std::{
 };
 
 use erode::{
-    error::ProgramError::{self, NotImplemented, ScannerError},
+    error::ProgramError::{self},
+    parser::Parser,
     scanner::Scanner,
 };
 
@@ -57,8 +58,11 @@ impl Program {
         let scanner = Scanner::new(source);
         match scanner.scan_tokens() {
             Ok(tokens) => {
-                for token in tokens {
-                    println!("{token}")
+                let mut parser = Parser::new(tokens);
+                let expr = parser.parse();
+                match expr {
+                    Ok(expr) => println!("{}", expr),
+                    Err(e) => self.error(e)
                 }
             }
             Err(e) => self.error(e),
@@ -67,10 +71,13 @@ impl Program {
 
     fn error(&self, error: ProgramError) {
         match error {
-            ScannerError { line, message } => {
+            ProgramError::ScannerError { line, message } => {
                 self.report(line, "", &message);
             }
-            NotImplemented => {}
+            ProgramError::ParserError { token, message } => {
+                self.report(token.line, "", &message);
+            }
+            ProgramError::NotImplemented => {}
         }
     }
 

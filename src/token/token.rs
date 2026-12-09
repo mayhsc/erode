@@ -2,7 +2,7 @@ use core::fmt;
 
 use crate::token::token_types::{Literal, TokenType};
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Token {
     pub ttype: TokenType,
     pub lexeme: String,

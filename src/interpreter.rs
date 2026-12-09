@@ -1,7 +1,12 @@
+use std::fmt::format;
+
 use crate::{
     error::ProgramError,
     expression::Expr,
-    token::{Literal, Token},
+    token::{
+        Literal::{self, Number},
+        Token, TokenType,
+    },
 };
 
 pub struct Interpreter {}
@@ -25,11 +30,26 @@ impl Interpreter {
         }
     }
 
-    pub fn match_unary(&self, operator: &Token, right: &Expr) -> Result<Literal, ProgramError> {
-        todo!()
+    fn match_unary(&self, operator: &Token, right: &Expr) -> Result<Literal, ProgramError> {
+        let right = self.evaluate(right)?;
+
+        match operator.ttype {
+            TokenType::Minus => match right {
+                Literal::Number(n) => Ok(Literal::Number(-n)),
+                _ => Err(ProgramError::InvalidTypeError {
+                    message: format!("Negation is not supported by {}", right),
+                }),
+            },
+            TokenType::Bang => Ok(Literal::Boolean(self.is_truthy(&right))),
+            _ => unreachable!(),
+        }
     }
 
-    pub fn match_binary(
+    fn is_truthy(&self, value: &Literal) -> bool {
+        !matches!(value, Literal::Nil | Literal::Boolean(false))
+    }
+
+    fn match_binary(
         &self,
         left: &Expr,
         operator: &Token,
@@ -38,7 +58,7 @@ impl Interpreter {
         todo!()
     }
 
-    pub fn match_ternary(
+    fn match_ternary(
         &self,
         condition: &Expr,
         then: &Expr,

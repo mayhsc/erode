@@ -62,7 +62,7 @@ impl Program {
                 let expr = parser.parse();
                 match expr {
                     Ok(expr) => println!("{}", expr),
-                    Err(e) => self.error(e)
+                    Err(e) => self.error(e),
                 }
             }
             Err(e) => self.error(e),
@@ -70,18 +70,6 @@ impl Program {
     }
 
     fn error(&self, error: ProgramError) {
-        match error {
-            ProgramError::ScannerError { line, message } => {
-                self.report(line, "", &message);
-            }
-            ProgramError::ParserError { token, message } => {
-                self.report(token.line, "", &message);
-            }
-            ProgramError::NotImplemented => {}
-        }
-    }
-
-    fn report(&self, line: usize, location: &str, message: &str) {
-        eprintln!("{} on {} {}", message, line, location);
+        eprintln!("{error}")
     }
 }

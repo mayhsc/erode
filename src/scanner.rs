@@ -53,6 +53,8 @@ impl<'a> Scanner<'a> {
             '+' => self.add_token(TokenType::Plus),
             ';' => self.add_token(TokenType::Semicolon),
             '*' => self.add_token(TokenType::Star),
+            '?' => self.add_token(TokenType::QuestionMark),
+            ':' => self.add_token(TokenType::Colon),
             '!' => {
                 let token = if self.match_next('=') {
                     TokenType::BangEqual
@@ -177,7 +179,6 @@ impl<'a> Scanner<'a> {
 
         self.add_token(ttype);
     }
-
     fn match_multiline_comment(&mut self) -> Result<(), ProgramError> {
         let mut depth = 1;
 

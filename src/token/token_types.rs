@@ -13,6 +13,8 @@ pub enum TokenType {
     Semicolon,
     Slash,
     Star,
+    QuestionMark,
+    Colon,
 
     Bang,
     BangEqual,

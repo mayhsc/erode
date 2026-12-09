@@ -6,6 +6,11 @@ use crate::token::{
 };
 
 pub enum Expr {
+    Ternary {
+        condition: Box<Expr>,
+        then: Box<Expr>,
+        els: Box<Expr>,
+    },
     Binary {
         left: Box<Expr>,
         operator: Token,
@@ -32,6 +37,11 @@ impl Display for Expr {
 impl Expr {
     pub fn visit(&self, expr: &Expr) -> String {
         match expr {
+            Expr::Ternary {
+                condition,
+                then,
+                els,
+            } => format!("(?: {} {} {})", condition, then, els),
             Expr::Binary {
                 left,
                 operator,
@@ -55,6 +65,12 @@ impl Expr {
 
     pub fn to_rpn(&self, expr: &Expr) -> String {
         match expr {
+            Expr::Ternary {
+                condition,
+                then,
+                els,
+            } => format!("( {} {} {} ?:)", condition, then, els),
+
             Expr::Binary {
                 left,
                 operator,

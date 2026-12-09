@@ -20,7 +20,16 @@ impl Parser {
     }
 
     pub fn parse(&mut self) -> Result<Expr, ProgramError> {
-        self.expression()
+        let expr = self.expression()?;
+
+        if !self.check(&TokenType::Eof) {
+            return Err(ProgramError::ParserError {
+                token: self.peek().unwrap().clone(),
+                message: String::from("Unexpected token after expression"),
+            });
+        }
+
+        Ok(expr)
     }
 
     fn expression(&mut self) -> Result<Expr, ProgramError> {
@@ -44,11 +53,11 @@ impl Parser {
     }
 
     fn equality(&mut self) -> Result<Expr, ProgramError> {
-        let mut expr: Expr = self.comparison()?;
+        let mut expr: Expr = self.ternary()?;
 
         while self.scan(&[TokenType::EqualEqual, TokenType::BangEqual]) {
             let op = self.previous();
-            let right: Expr = self.comparison()?;
+            let right: Expr = self.ternary()?;
             expr = Expr::Binary {
                 left: Box::new(expr),
                 operator: op,
@@ -57,6 +66,26 @@ impl Parser {
         }
 
         Ok(expr)
+    }
+
+    fn ternary(&mut self) -> Result<Expr, ProgramError> {
+        let condition = self.comparison()?;
+
+        if self.scan(&[TokenType::QuestionMark]) {
+            let then = self.comparison()?;
+
+            self.consume(TokenType::Colon, "Expected ':' after then expression")?;
+
+            let els = self.ternary()?;
+
+            return Ok(Expr::Ternary {
+                condition: Box::new(condition),
+                then: Box::new(then),
+                els: Box::new(els),
+            });
+        }
+
+        Ok(condition)
     }
 
     fn comparison(&mut self) -> Result<Expr, ProgramError> {
@@ -161,7 +190,7 @@ impl Parser {
         }
 
         Err(ProgramError::ParserError {
-            token: self.previous(),
+            token: self.peek().unwrap().clone(),
             message: String::from("Unexpected token encountered"),
         })
     }
@@ -180,11 +209,11 @@ impl Parser {
     fn consume(&mut self, ttype: TokenType, msg: &str) -> Result<Token, ProgramError> {
         if self.check(&ttype) {
             return Ok(self.advance());
-        };
+        }
 
         Err(ProgramError::ParserError {
-            token: self.previous(),
-            message: String::from("Unexpected token encountered"),
+            token: self.peek().unwrap().clone(),
+            message: msg.to_string(),
         })
     }
 

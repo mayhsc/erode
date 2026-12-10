@@ -38,7 +38,7 @@ impl Interpreter {
         match operator.ttype {
             TokenType::Minus => match right {
                 Literal::Number(n) => Ok(Literal::Number(-n)),
-                _ => Err(ProgramError::InvalidTypeError {
+                _ => Err(ProgramError::RuntimeError {
                     token: operator.clone(),
                     message: format!("Negation is not supported by {}", right),
                 }),
@@ -70,7 +70,14 @@ impl Interpreter {
             }
             (Literal::Number(a), Literal::Number(b), TokenType::Star) => Ok(Literal::Number(a * b)),
             (Literal::Number(a), Literal::Number(b), TokenType::Slash) => {
-                Ok(Literal::Number(a / b))
+                if *b == 0.0 {
+                    Err(ProgramError::RuntimeError {
+                        token: operator.clone(),
+                        message: String::from("Division by zero attempted"),
+                    })
+                } else {
+                    Ok(Literal::Number(a / b))
+                }
             }
             (Literal::Number(a), Literal::Number(b), TokenType::Greater) => {
                 Ok(Literal::Boolean(a > b))
@@ -87,7 +94,7 @@ impl Interpreter {
             (Literal::String(a), Literal::String(b), TokenType::Plus) => {
                 Ok(Literal::String(format!("{}{}", a, b)))
             }
-            _ => Err(ProgramError::InvalidTypeError {
+            _ => Err(ProgramError::RuntimeError {
                 token: operator.clone(),
                 message: format!(
                     "Incompatible types {} & {} used for operation {}",

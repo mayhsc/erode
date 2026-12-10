@@ -1,4 +1,4 @@
-use std::{fmt};
+use std::fmt;
 
 use crate::token::Token;
 
@@ -6,7 +6,7 @@ use crate::token::Token;
 pub enum ProgramError {
     ScannerError { line: usize, message: String },
     ParserError { token: Token, message: String },
-    InvalidTypeError { token: Token, message: String },
+    RuntimeError { token: Token, message: String },
     NotImplemented,
 }
 
@@ -19,7 +19,7 @@ impl fmt::Display for ProgramError {
             ProgramError::ParserError { token, message } => {
                 write!(f, "{} on line {}", message, token.line)
             }
-            ProgramError::InvalidTypeError { token, message } => {
+            ProgramError::RuntimeError { token, message } => {
                 write!(f, "{} on line {}", message, token.line)
             }
             ProgramError::NotImplemented => {
@@ -30,4 +30,3 @@ impl fmt::Display for ProgramError {
 }
 
 impl std::error::Error for ProgramError {}
-

@@ -1,4 +1,4 @@
-use std::fmt;
+use std::{fmt};
 
 use crate::token::Token;
 
@@ -30,3 +30,4 @@ impl fmt::Display for ProgramError {
 }
 
 impl std::error::Error for ProgramError {}
+

@@ -12,6 +12,10 @@ use crate::{
 pub struct Interpreter {}
 
 impl Interpreter {
+    pub fn new() -> Self {
+        Self {}
+    }
+
     pub fn evaluate(&self, expr: &Expr) -> Result<Literal, ProgramError> {
         match expr {
             Expr::Literal { value } => Ok(value.clone()),

@@ -5,6 +5,7 @@ use std::{
 
 use erode::{
     error::ProgramError::{self},
+    interpreter::Interpreter,
     parser::Parser,
     scanner::Scanner,
 };
@@ -19,10 +20,12 @@ impl Program {
         Self::default()
     }
 
-    pub fn run_file(&self, path: &String) -> Option<ProgramError> {
+    pub fn run_file(&mut self, path: &String) -> Option<ProgramError> {
         let source =
             fs::read_to_string(path).unwrap_or_else(|err| panic!("Failed to read {path}: {err}"));
-        self.run(&source);
+        if let Err(e) = self.run(&source) {
+            self.error(e);
+        }
         if self.error {
             return Some(ProgramError::NotImplemented);
         };
@@ -42,7 +45,9 @@ impl Program {
             match stdin.read_line(&mut buffer) {
                 Ok(0) => return,
                 Ok(_) => {
-                    self.run(&buffer);
+                    if let Err(e) = self.run(&buffer) {
+                        self.error(e);
+                    }
                     self.error = false;
                     buffer.clear();
                 }
@@ -54,22 +59,27 @@ impl Program {
         }
     }
 
-    fn run(&self, source: &str) {
+    fn run(&self, source: &str) -> Result<(), ProgramError> {
         let scanner = Scanner::new(source);
-        match scanner.scan_tokens() {
-            Ok(tokens) => {
-                let mut parser = Parser::new(tokens);
-                let expr = parser.parse();
-                match expr {
-                    Ok(expr) => println!("{}", expr),
-                    Err(e) => self.error(e),
-                }
-            }
-            Err(e) => self.error(e),
-        }
+        let tokens = scanner.scan_tokens()?;
+        let mut parser = Parser::new(tokens);
+        let expr = parser.parse()?;
+
+        let interpreter = Interpreter::new();
+        let value = interpreter.evaluate(&expr)?;
+
+        println!("{}", value);
+        Ok(())
     }
 
-    fn error(&self, error: ProgramError) {
-        eprintln!("{error}")
+    fn error(&mut self, error: ProgramError) {
+        self.error = true;
+        eprintln!("{error}");
+        match error {
+            ProgramError::InvalidTypeError { token: _, message: _ } => {
+                
+            }
+            _ => {}
+        }
     }
 }

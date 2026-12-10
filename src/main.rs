@@ -11,7 +11,10 @@ fn main() -> ExitCode {
             program.run_prompt();
         }
         [script] => {
-            program.run_file(script);
+            return match program.run_file(script) {
+                Some(_) => ExitCode::FAILURE,
+                None => ExitCode::SUCCESS,
+            };
         }
         _ => {
             eprintln!("Usage: erd [script]");

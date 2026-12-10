@@ -72,6 +72,18 @@ impl Interpreter {
             (Literal::Number(a), Literal::Number(b), TokenType::Slash) => {
                 Ok(Literal::Number(a / b))
             }
+            (Literal::Number(a), Literal::Number(b), TokenType::Greater) => {
+                Ok(Literal::Boolean(a > b))
+            }
+            (Literal::Number(a), Literal::Number(b), TokenType::Less) => {
+                Ok(Literal::Boolean(a < b))
+            }
+            (Literal::Number(a), Literal::Number(b), TokenType::GreaterEqual) => {
+                Ok(Literal::Boolean(a >= b))
+            }
+            (Literal::Number(a), Literal::Number(b), TokenType::LessEqual) => {
+                Ok(Literal::Boolean(a <= b))
+            }
             (Literal::String(a), Literal::String(b), TokenType::Plus) => {
                 Ok(Literal::String(format!("{}{}", a, b)))
             }

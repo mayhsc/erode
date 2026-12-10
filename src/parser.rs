@@ -37,25 +37,9 @@ impl Parser {
     }
 
     fn comma(&mut self) -> Result<Expr, ProgramError> {
-        let mut expr: Expr = self.equality()?;
-
-        while self.scan(&[TokenType::Comma]) {
-            let op = self.previous();
-            let right: Expr = self.equality()?;
-            expr = Expr::Binary {
-                left: Box::new(expr),
-                operator: op,
-                right: Box::new(right),
-            }
-        }
-
-        Ok(expr)
-    }
-
-    fn equality(&mut self) -> Result<Expr, ProgramError> {
         let mut expr: Expr = self.ternary()?;
 
-        while self.scan(&[TokenType::EqualEqual, TokenType::BangEqual]) {
+        while self.scan(&[TokenType::Comma]) {
             let op = self.previous();
             let right: Expr = self.ternary()?;
             expr = Expr::Binary {
@@ -68,11 +52,27 @@ impl Parser {
         Ok(expr)
     }
 
+    fn equality(&mut self) -> Result<Expr, ProgramError> {
+        let mut expr: Expr = self.comparison()?;
+
+        while self.scan(&[TokenType::EqualEqual, TokenType::BangEqual]) {
+            let op = self.previous();
+            let right: Expr = self.comparison()?;
+            expr = Expr::Binary {
+                left: Box::new(expr),
+                operator: op,
+                right: Box::new(right),
+            }
+        }
+
+        Ok(expr)
+    }
+
     fn ternary(&mut self) -> Result<Expr, ProgramError> {
-        let condition = self.comparison()?;
+        let condition = self.equality()?;
 
         if self.scan(&[TokenType::QuestionMark]) {
-            let then = self.comparison()?;
+            let then = self.equality()?;
 
             self.consume(TokenType::Colon, "Expected ':' after then expression")?;
 

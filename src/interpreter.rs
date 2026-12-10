@@ -1,10 +1,8 @@
-use std::fmt::format;
-
 use crate::{
     error::ProgramError,
     expression::Expr,
     token::{
-        Literal::{self, Number},
+        Literal::{self},
         Token, TokenType,
     },
 };
@@ -93,6 +91,11 @@ impl Interpreter {
         then: &Expr,
         els: &Expr,
     ) -> Result<Literal, ProgramError> {
-        todo!()
+        let res = self.evaluate(condition)?;
+        if self.is_truthy(&res) {
+            self.evaluate(then)
+        } else {
+            self.evaluate(els)
+        }
     }
 }

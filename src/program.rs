@@ -75,11 +75,5 @@ impl Program {
     fn error(&mut self, error: ProgramError) {
         self.error = true;
         eprintln!("{error}");
-        match error {
-            ProgramError::InvalidTypeError { token: _, message: _ } => {
-                
-            }
-            _ => {}
-        }
     }
 }
